@@ -820,13 +820,15 @@ class Widget(DOMNode):
         self.scroll_target_y = self.scroll_y
         self._anchor_released = True
 
-    def _check_anchor(self) -> None:
-        """Check if the scroll position is near enough to the bottom to restore anchor."""
-        if (
-            self._anchored
-            and self._anchor_released
-            and self.scroll_y >= self.max_scroll_y
-        ):
+    def _check_anchor(self, scroll_y: float | None = None) -> None:
+        """Check if the scroll position is near enough to the bottom to restore anchor.
+
+        Args:
+            scroll_y: The scroll position to check, or `None` to use the current position.
+        """
+        if scroll_y is None:
+            scroll_y = self.scroll_y
+        if self._anchored and self._anchor_released and scroll_y >= self.max_scroll_y:
             self._anchor_released = False
 
     def _check_disabled(self) -> bool:
@@ -1963,6 +1965,10 @@ class Widget(DOMNode):
             self._check_anchor()
         if round(old_value) != round(new_value):
             self._refresh_scroll()
+
+    def watch_scroll_target_y(self, old_value: float, new_value: float) -> None:
+        if self._anchored and self._anchor_released:
+            self._check_anchor(new_value)
 
     def validate_scroll_x(self, value: float) -> float:
         return clamp(value, 0, self.max_scroll_x)
